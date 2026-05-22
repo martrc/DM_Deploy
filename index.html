@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Meteorológico - CRISP-DM</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 30px; background-color: #e0f2fe; color: #333; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { color: #0284c7; text-align: center; }
+        .card { border: 1px solid #bae6fd; padding: 20px; border-radius: 6px; margin-bottom: 20px; background-color: #f0f9ff; }
+        .card h2 { margin-top: 0; color: #0369a1; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="number"] { width: 100%; padding: 8px; border: 1px solid #7dd3fc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #0ea5e9; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0284c7; }
+        .result { margin-top: 15px; padding: 15px; border-radius: 4px; display: none; font-weight: bold; }
+        .success { background-color: #d1fae5; color: #065f46; border: 1px solid #34d399; }
+        .warning { background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Dashboard Analítico de Predicción Climática</h1>
+    <p style="text-align: center; color: #666;">Modelos en tiempo real con variables meteorológicas</p>
+
+    <div class="card">
+        <h2>1. Predicción de Lluvia (Modelo Supervisado)</h2>
+        <form id="form-supervisado">
+            <div class="form-group">
+                <label for="humedad">Humedad Relativa (%):</label>
+                <input type="number" id="humedad" value="85" max="100" min="0" required>
+            </div>
+            <div class="form-group">
+                <label for="presion">Presión Atmosférica (hPa):</label>
+                <input type="number" id="presion" value="1002" required>
+            </div>
+            <button type="submit">Generar Predicción</button>
+        </form>
+        <div id="resultado-supervisado" class="result"></div>
+    </div>
+
+    <div class="card">
+        <h2>2. Segmentación del Día (Modelo No Supervisado)</h2>
+        <form id="form-no-supervisado">
+            <div class="form-group">
+                <label for="temperatura">Temperatura Media (°C):</label>
+                <input type="number" id="temperatura" value="32" required>
+            </div>
+            <div class="form-group">
+                <label for="viento">Velocidad del Viento (km/h):</label>
+                <input type="number" id="viento" value="10" required>
+            </div>
+            <button type="submit">Clasificar Patrón Climático</button>
+        </form>
+        <div id="resultado-no-supervisado" class="result"></div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('form-supervisado').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const humedad = parseFloat(document.getElementById('humedad').value);
+        const presion = parseFloat(document.getElementById('presion').value);
+
+        const response = await fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ humedad, presion })
+        });
+        const resData = await response.json();
+        
+        const resDiv = document.getElementById('resultado-supervisado');
+        resDiv.style.display = 'block';
+        resDiv.className = 'result ' + (resData.data.resultado === 1 ? 'warning' : 'success');
+        resDiv.innerText = `${resData.data.alerta} (Probabilidad: ${(resData.data.probabilidad_lluvia * 100).toFixed(0)}%)`;
+    });
+
+    document.getElementById('form-no-supervisado').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const temperatura = parseFloat(document.getElementById('temperatura').value);
+        const viento = parseFloat(document.getElementById('viento').value);
+
+        const response = await fetch('/api/segment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ temperatura, viento })
+        });
+        const resData = await response.json();
+        
+        const resDiv = document.getElementById('resultado-no-supervisado');
+        resDiv.style.display = 'block';
+        resDiv.className = 'result success';
+        resDiv.innerText = `Patrón Detectado: ${resData.data.categoria}\nDescripción: ${resData.data.descripcion}`;
+    });
+</script>
+
+</body>
+</html>
